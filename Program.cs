@@ -14,13 +14,47 @@ namespace dungeonVault.CLI
         {
             try
             {
+                string monsterInput = "";
+
+                if (args.Length > 1)
+                {
+                    Console.WriteLine("Quote multi-word names instead of separating them.");
+                    Console.WriteLine("Exiting application.");
+                    return;
+                }
+
+                if (args.Length == 1)
+                {
+                    monsterInput = NormalizeMonsterSlug(args[0]);
+                }
+                else
+                {
+                    string? input;
+                    do
+                    {
+                        Console.WriteLine("Enter a Monster you would like to inspect or type 'Exit' to stop the search:");
+                        input = Console.ReadLine();
+                        Console.WriteLine();
+                    } while (string.IsNullOrWhiteSpace(input));
+
+                    if (string.Equals(input, "exit", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Console.WriteLine("Exiting application.");
+                        return;
+                    }
+                    else
+                    {
+                        monsterInput = NormalizeMonsterSlug(input);
+                    }
+                }
+
                 JsonSerializerOptions options = new()
                 {
                     PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
                 };
-                
+
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-                using HttpResponseMessage response = await client.GetAsync(baseURL + "/api/2014/monsters/goblin", cts.Token);
+                using HttpResponseMessage response = await client.GetAsync(baseURL + "/api/2014/monsters/" + monsterInput, cts.Token);
                 response.EnsureSuccessStatusCode();
                 string responseBody = await response.Content.ReadAsStringAsync();
 
@@ -54,6 +88,11 @@ namespace dungeonVault.CLI
                     Console.WriteLine($"Message: {e.Message}");
                 }
             }
+        }
+
+        static string NormalizeMonsterSlug(string input)
+        {
+            return input.Trim().ToLower().Replace(' ', '-');
         }
     }
 }
