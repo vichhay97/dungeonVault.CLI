@@ -18,7 +18,24 @@ namespace dungeonVault.CLI
                 using HttpResponseMessage response = await client.GetAsync(baseURL + "/api/2014/monsters/goblin", cts.Token);
                 response.EnsureSuccessStatusCode();
                 string responseBody = await response.Content.ReadAsStringAsync();
-                Console.WriteLine(responseBody);
+
+                using JsonDocument doc = JsonDocument.Parse(responseBody);
+                JsonElement root = doc.RootElement;
+
+                string? name = root.GetProperty("name").GetString();
+                if (name != null)
+                {
+                    Console.WriteLine($"Name: {name}");
+                }
+
+                int hitPoints = root.GetProperty("hit_points").GetInt32();
+                Console.WriteLine($"Hit Points: {hitPoints}");
+
+                int armorClass = root.GetProperty("armor_class")
+                .EnumerateArray()
+                .Select(armor => armor.GetProperty("value").GetInt32())
+                .FirstOrDefault();
+                Console.WriteLine($"Armor Class: {armorClass}");
             }
             catch (OperationCanceledException e)
             {
