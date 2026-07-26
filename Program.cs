@@ -14,28 +14,28 @@ namespace dungeonVault.CLI
         {
             try
             {
+                JsonSerializerOptions options = new()
+                {
+                    PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
+                };
+                
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
                 using HttpResponseMessage response = await client.GetAsync(baseURL + "/api/2014/monsters/goblin", cts.Token);
                 response.EnsureSuccessStatusCode();
                 string responseBody = await response.Content.ReadAsStringAsync();
 
-                using JsonDocument doc = JsonDocument.Parse(responseBody);
-                JsonElement root = doc.RootElement;
+                Monster? monster = JsonSerializer.Deserialize<Monster>(responseBody, options);
 
-                string? name = root.GetProperty("name").GetString();
-                if (name != null)
+                if (monster != null)
                 {
-                    Console.WriteLine($"Name: {name}");
+                    Console.WriteLine($"Name: {monster.Name}");
+                    Console.WriteLine($"Hit Points: {monster.HitPoints}");
+                    Console.WriteLine($"Armor Class: {monster.ArmorClass.FirstOrDefault()?.Value}");
                 }
-
-                int hitPoints = root.GetProperty("hit_points").GetInt32();
-                Console.WriteLine($"Hit Points: {hitPoints}");
-
-                int armorClass = root.GetProperty("armor_class")
-                .EnumerateArray()
-                .Select(armor => armor.GetProperty("value").GetInt32())
-                .FirstOrDefault();
-                Console.WriteLine($"Armor Class: {armorClass}");
+                else
+                {
+                    Console.WriteLine("No monster stats available. Try again.");
+                }
             }
             catch (OperationCanceledException e)
             {
